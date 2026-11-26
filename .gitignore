@@ -3,3 +3,13 @@ node_modules/
 Thumbs.db
 *.log
 *.zip
+dist/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+supabase/.temp/
+/docs/
+*.tsbuildinfo

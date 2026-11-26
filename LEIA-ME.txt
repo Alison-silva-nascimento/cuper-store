@@ -1,4 +1,0 @@
-CUPER STORE V1.0
-Abra index.html no navegador. Sem instalação.
-Para publicar, envie todos os arquivos e assets ao serviço de hospedagem.
-Nomes e categorias descritivos devem ser revisados pela loja; preços, estoque e tamanhos não foram fornecidos. Fotos recortadas das capturas originais.
