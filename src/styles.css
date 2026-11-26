@@ -440,6 +440,17 @@ dialog::backdrop {
   margin-top: 25px;
   width: 100%;
 }
+.detail-price {
+  font-family: var(--serif);
+  font-size: 24px;
+  color: var(--ink);
+}
+.detail-copy select {
+  width: 92px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: white;
+}
 .detail-copy small {
   display: block;
   font-size: 10px;
@@ -448,12 +459,13 @@ dialog::backdrop {
   margin-top: 18px;
 }
 #bagModal {
-  width: 470px;
+  width: min(560px, 100%);
   margin-right: 0;
   margin-top: 0;
   height: 100dvh;
   max-height: 100dvh;
   padding: 30px;
+  overflow-y: auto;
 }
 .bag-head h2 {
   font-size: 28px;
@@ -506,6 +518,115 @@ dialog::backdrop {
   font-size: 11px;
   text-decoration: underline;
   margin-top: 16px;
+}
+.bag-total,
+.checkout-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0;
+  border-top: 1px solid var(--ink);
+  margin-top: 16px;
+  font-size: 13px;
+}
+.bag-total strong,
+.checkout-summary strong {
+  font-family: var(--serif);
+  font-size: 23px;
+}
+.checkout-form {
+  display: grid;
+  gap: 17px;
+  margin-top: 24px;
+}
+.checkout-form > label,
+.checkout-columns label {
+  display: grid;
+  gap: 7px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.checkout-form input:not([type='radio']),
+.checkout-form textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 13px;
+  font: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  resize: vertical;
+}
+.checkout-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.checkout-form fieldset {
+  display: flex;
+  gap: 22px;
+  border: 1px solid var(--line);
+  padding: 15px;
+  font-size: 12px;
+}
+.checkout-form legend {
+  padding: 0 7px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.checkout-form .button,
+.pix-demo .button {
+  width: 100%;
+}
+.pix-button {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--ink);
+  font-size: 12px;
+}
+.pix-demo {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+  margin-top: 34px;
+}
+.fake-qr {
+  display: grid;
+  place-content: center;
+  width: 190px;
+  aspect-ratio: 1;
+  border: 12px solid var(--ink);
+  background: repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 / 28px 28px;
+  box-shadow: inset 0 0 0 55px white;
+  font-family: var(--serif);
+  font-size: 28px;
+  line-height: 0.8;
+}
+.fake-qr small {
+  font: 9px var(--sans);
+  letter-spacing: 0.18em;
+}
+.demo-badge {
+  background: #eee7dc;
+  padding: 8px 12px;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  #bagModal {
+    width: 100%;
+    padding: 22px 18px;
+  }
+  .checkout-columns {
+    grid-template-columns: 1fr;
+  }
+  .checkout-form fieldset {
+    flex-direction: column;
+    gap: 10px;
+  }
 }
 #toast {
   position: fixed;
@@ -2132,3 +2253,8 @@ header.is-scrolled nav {
     transition: none;
   }
 }
+
+/* Prévia de finalização da demonstração */
+.order-preview { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.order-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12px; margin: 0; }
+#checkoutNote { overflow-wrap: anywhere; }

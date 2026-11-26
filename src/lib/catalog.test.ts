@@ -25,6 +25,7 @@ describe('catálogo local da V2.7', () => {
       products,
     )
     expect(message).toContain('2× Camisa escura')
-    expect(message).toContain('confirmar os valores e a disponibilidade')
+    expect(message.replaceAll('\u00a0', ' ')).toContain('TOTAL ILUSTRATIVO: R$ 379,80')
+    expect(message).toContain('confirmem valores e disponibilidade')
   })
 })

@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { categories, products, type Product } from './data/products'
-import { createWhatsAppOrder, filterProducts, type BagItem } from './lib/catalog'
+import {
+  createWhatsAppOrder,
+  filterProducts,
+  formatPrice,
+  type BagItem,
+  type Customer,
+} from './lib/catalog'
 
 const WHATSAPP = '5564992411217'
 
@@ -53,6 +59,8 @@ interface ProductModalProps {
 }
 
 function ProductModal({ product, dialogRef, onClose, onAdd }: ProductModalProps) {
+  const [size, setSize] = useState(product?.sizes[0] ?? '')
+  const [quantity, setQuantity] = useState(1)
   if (!product) return <dialog ref={dialogRef} id="productModal" />
   return (
     <dialog ref={dialogRef} id="productModal" onClose={onClose}>
@@ -65,13 +73,13 @@ function ProductModal({ product, dialogRef, onClose, onAdd }: ProductModalProps)
       </button>
       <div id="productDetail">
         <div className="detail-photo">
-          <img src={`/assets/${product.image}.jpg`} alt={product.name} />
+          <img src={`./assets/${product.image}.jpg`} alt={product.name} />
         </div>
         <div className="detail-copy">
           <span className="eyebrow">CUPER STORE / {product.category.toUpperCase()}</span>
           <h2>{product.name}</h2>
-          <p>Valor sob consulta</p>
-          <p>Consulte nossa equipe para conhecer os detalhes.</p>
+          <p className="detail-price">{formatPrice(product.price)}</p>
+          <p>Preço ilustrativo para esta demonstração comercial.</p>
           <label>Cor</label>
           <div className="options">
             <button className="selected" type="button">
@@ -80,11 +88,34 @@ function ProductModal({ product, dialogRef, onClose, onAdd }: ProductModalProps)
           </div>
           <label>Tamanho</label>
           <div className="options">
-            <button className="selected" type="button" aria-pressed="true">
-              {product.sizes[0]}
-            </button>
+            {product.sizes.map((option) => (
+              <button
+                key={option}
+                className={size === option ? 'selected' : ''}
+                type="button"
+                aria-pressed={size === option}
+                onClick={() => setSize(option)}
+              >
+                {option}
+              </button>
+            ))}
           </div>
-          <button className="button" onClick={() => onAdd(product)}>
+          <label htmlFor="productQuantity">Quantidade</label>
+          <select
+            id="productQuantity"
+            value={quantity}
+            onChange={(event) => setQuantity(Number(event.target.value))}
+          >
+            {[1, 2, 3, 4, 5].map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+          <button
+            className="button"
+            onClick={() => onAdd({ ...product, sizes: [size], tag: String(quantity) })}
+          >
             Adicionar à sacola <span>+</span>
           </button>
           <a
@@ -96,8 +127,7 @@ function ProductModal({ product, dialogRef, onClose, onAdd }: ProductModalProps)
             Consultar esta peça ↗
           </a>
           <small>
-            Nomes descritivos; opções a confirmar. Consulte a loja sobre material, medidas, valores
-            e disponibilidade.
+            Demonstração local. Valores, opções e disponibilidade devem ser confirmados pela loja.
           </small>
         </div>
       </div>
@@ -114,14 +144,31 @@ interface BagModalProps {
 
 function BagModal({ items, dialogRef, onChangeQuantity, onRemove }: BagModalProps) {
   const [note, setNote] = useState('')
-  const order = createWhatsAppOrder(items, products)
-  const consult = () => {
-    if (!items.length) return
-    window.open(
-      `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(order)}`,
-      '_blank',
-      'noopener,noreferrer',
-    )
+  const [preview, setPreview] = useState(false)
+  const [step, setStep] = useState<'bag' | 'checkout' | 'pix'>('bag')
+  const [customer, setCustomer] = useState<Customer>({
+    name: '',
+    whatsapp: '',
+    email: '',
+    fulfillment: 'retirada',
+    address: '',
+    cep: '',
+    number: '',
+    complement: '',
+  })
+  const total = items.reduce(
+    (sum, item) =>
+      sum + (products.find((product) => product.id === item.id)?.price ?? 0) * item.qty,
+    0,
+  )
+  const order = createWhatsAppOrder(items, products, customer)
+  const finish = () => {
+    if (!items.length) {
+      setNote('Adicione um produto à sacola antes de finalizar.')
+      return
+    }
+    setNote('')
+    setPreview(true)
   }
   const copyOrder = async () => {
     try {
@@ -132,9 +179,26 @@ function BagModal({ items, dialogRef, onChangeQuantity, onRemove }: BagModalProp
     }
   }
   return (
-    <dialog ref={dialogRef} id="bagModal" onClose={() => setNote('')}>
+    <dialog
+      ref={dialogRef}
+      id="bagModal"
+      onClose={() => {
+        setNote('')
+        setStep('bag')
+        setPreview(false)
+      }}
+    >
       <div className="bag-head">
-        <h2>Sua sacola.</h2>
+        <div>
+          <span className="eyebrow">DEMONSTRAÇÃO COMERCIAL</span>
+          <h2>
+            {step === 'bag'
+              ? 'Sua sacola.'
+              : step === 'checkout'
+                ? 'Finalizar pedido.'
+                : 'Pix demonstrativo.'}
+          </h2>
+        </div>
         <button
           className="close"
           aria-label="Fechar sacola"
@@ -143,55 +207,205 @@ function BagModal({ items, dialogRef, onChangeQuantity, onRemove }: BagModalProp
           ✕
         </button>
       </div>
-      <div id="bagItems">
-        {items.length ? (
-          items.map((item, index) => {
-            const product = products.find((candidate) => candidate.id === item.id)!
-            return (
-              <div className="bag-row" key={`${item.id}-${item.color}-${item.size}`}>
-                <img src={`/assets/${product.image}.jpg`} alt={product.name} />
-                <div>
-                  <h3>{product.name}</h3>
-                  <p>
-                    {item.color} / {item.size}
-                  </p>
-                  <p>Valor sob consulta</p>
-                  <div className="quantity">
-                    <button
-                      aria-label="Diminuir quantidade"
-                      onClick={() => onChangeQuantity(index, -1)}
-                    >
-                      −
-                    </button>
-                    <span>{item.qty}</span>
-                    <button
-                      aria-label="Aumentar quantidade"
-                      onClick={() => onChangeQuantity(index, 1)}
-                    >
-                      +
-                    </button>
-                    <button className="remove" onClick={() => onRemove(index)}>
-                      Remover
-                    </button>
+      {step !== 'pix' && (
+        <div id="bagItems">
+          {items.length ? (
+            items.map((item, index) => {
+              const product = products.find((candidate) => candidate.id === item.id)!
+              return (
+                <div className="bag-row" key={`${item.id}-${item.color}-${item.size}`}>
+                  <img src={`./assets/${product.image}.jpg`} alt={product.name} />
+                  <div>
+                    <h3>{product.name}</h3>
+                    <p>
+                      {item.color} / {item.size}
+                    </p>
+                    <p>
+                      {formatPrice(product.price)} · subtotal{' '}
+                      {formatPrice(product.price * item.qty)}
+                    </p>
+                    <div className="quantity">
+                      <button
+                        aria-label="Diminuir quantidade"
+                        onClick={() => onChangeQuantity(index, -1)}
+                      >
+                        −
+                      </button>
+                      <span>{item.qty}</span>
+                      <button
+                        aria-label="Aumentar quantidade"
+                        onClick={() => onChangeQuantity(index, 1)}
+                      >
+                        +
+                      </button>
+                      <button className="remove" onClick={() => onRemove(index)}>
+                        Remover
+                      </button>
+                    </div>
                   </div>
                 </div>
+              )
+            })
+          ) : (
+            <p>Sua sacola está vazia. Explore a coleção e escolha suas peças.</p>
+          )}
+        </div>
+      )}
+      {step === 'bag' && (
+        <>
+          <div className="bag-total">
+            <span>Total ilustrativo</span>
+            <strong>{formatPrice(total)}</strong>
+          </div>
+          <p className="bag-disclaimer">
+            Valores usados somente para apresentação. Nenhuma cobrança será realizada.
+          </p>
+          <button
+            id="checkout"
+            className="button"
+            disabled={!items.length}
+            onClick={() => setStep('checkout')}
+          >
+            Ir para checkout →
+          </button>
+        </>
+      )}
+      {step === 'checkout' && (
+        <form
+          className="checkout-form"
+          onChange={() => setPreview(false)}
+          onSubmit={(event) => {
+            event.preventDefault()
+            finish()
+          }}
+          onInvalid={() => setNote('Confira os campos obrigatórios antes de finalizar.')}
+        >
+          <label>
+            Nome completo
+            <input
+              required
+              pattern=".*[^ ].*"
+              autoComplete="name"
+              value={customer.name}
+              onChange={(event) => setCustomer({ ...customer, name: event.target.value })}
+            />
+          </label>
+          <div className="checkout-columns">
+            <label>
+              WhatsApp
+              <input
+                required
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                minLength={10}
+                value={customer.whatsapp}
+                onChange={(event) => setCustomer({ ...customer, whatsapp: event.target.value })}
+              />
+            </label>
+            <label>
+              E-mail
+              <input
+                required
+                type="email"
+                autoComplete="email"
+                value={customer.email}
+                onChange={(event) => setCustomer({ ...customer, email: event.target.value })}
+              />
+            </label>
+          </div>
+          <fieldset>
+            <legend>Como deseja receber?</legend>
+            <label>
+              <input
+                type="radio"
+                name="fulfillment"
+                checked={customer.fulfillment === 'retirada'}
+                onChange={() => setCustomer({ ...customer, fulfillment: 'retirada', address: '' })}
+              />{' '}
+              Retirar na loja
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="fulfillment"
+                checked={customer.fulfillment === 'entrega'}
+                onChange={() => setCustomer({ ...customer, fulfillment: 'entrega' })}
+              />{' '}
+              Entrega
+            </label>
+          </fieldset>
+          {customer.fulfillment === 'entrega' && (
+            <>
+              <label>
+                CEP
+                <input required inputMode="numeric" pattern="[0-9]{5}-?[0-9]{3}"
+                  placeholder="00000-000" autoComplete="postal-code" value={customer.cep}
+                  onChange={(event) => setCustomer({ ...customer, cep: event.target.value })} />
+              </label>
+              <label>
+                Rua, bairro, cidade e UF
+                <textarea required rows={2} value={customer.address}
+                  onChange={(event) => setCustomer({ ...customer, address: event.target.value })} />
+              </label>
+              <div className="checkout-columns">
+                <label>Número<input required value={customer.number}
+                  onChange={(event) => setCustomer({ ...customer, number: event.target.value })} /></label>
+                <label>Complemento<input value={customer.complement}
+                  onChange={(event) => setCustomer({ ...customer, complement: event.target.value })} /></label>
               </div>
-            )
-          })
-        ) : (
-          <p>Sua sacola está vazia. Explore a coleção e escolha suas peças.</p>
-        )}
-      </div>
-      <p className="bag-disclaimer">A loja confirma valores e disponibilidade no atendimento.</p>
-      <button id="checkout" className="button" disabled={!items.length} onClick={consult}>
-        Consultar pelo WhatsApp ↗
-      </button>
+            </>
+          )}
+          <div className="checkout-summary">
+            <span>Subtotal · {items.reduce((sum, item) => sum + item.qty, 0)} itens</span>
+            <strong>{formatPrice(total)}</strong>
+          </div>
+          <p className="bag-disclaimer">{customer.fulfillment === 'entrega' ? 'Frete a combinar. Total final sujeito à confirmação.' : 'Retirada na loja · sem frete.'}</p>
+          <button className="button" type="submit" disabled={!items.length}>
+            Finalizar pelo WhatsApp ↗
+          </button>
+          {preview && items.length > 0 && (
+            <section className="order-preview" aria-label="Prévia do pedido">
+              <strong>Confira seu pedido demonstrativo</strong>
+              <pre>{order}</pre>
+              <a className="button" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(order)}`} target="_blank" rel="noopener noreferrer">Abrir WhatsApp ↗</a>
+              <button type="button" className="text-button" onClick={copyOrder}>Copiar mensagem</button>
+            </section>
+          )}
+          <button className="pix-button" type="button" onClick={() => setStep('pix')}>
+            Ver opção Pix ilustrativa
+          </button>
+          <button className="text-button" type="button" onClick={() => setStep('bag')}>
+            ← Voltar à sacola
+          </button>
+        </form>
+      )}
+      {step === 'pix' && (
+        <div className="pix-demo">
+          <div className="fake-qr" aria-hidden="true">
+            PIX
+            <br />
+            <small>DEMO</small>
+          </div>
+          <span className="demo-badge">NÃO VÁLIDO PARA PAGAMENTO</span>
+          <p>
+            Este modal é exclusivamente visual. Não há QR bancário, chave Pix real, cobrança ou
+            transação financeira.
+          </p>
+          <strong>Subtotal demonstrativo: {formatPrice(total)}</strong>
+          <button className="button" onClick={() => setStep('checkout')}>
+            Entendi, voltar ao checkout
+          </button>
+        </div>
+      )}
       <p id="checkoutNote" role="status" style={{ whiteSpace: 'pre-wrap' }}>
         {note}
       </p>
-      <button id="copyOrder" className="text-button" disabled={!items.length} onClick={copyOrder}>
-        Copiar lista de interesse
-      </button>
+      {step === 'bag' && (
+        <button id="copyOrder" className="text-button" disabled={!items.length} onClick={copyOrder}>
+          Copiar lista de interesse
+        </button>
+      )}
     </dialog>
   )
 }
@@ -240,6 +454,7 @@ export default function App() {
     window.setTimeout(() => productDialog.current?.showModal(), 0)
   }
   const addToBag = (product: Product) => {
+    const quantity = Math.max(1, Number(product.tag) || 1)
     setBag((current) => {
       const index = current.findIndex(
         (item) =>
@@ -250,10 +465,10 @@ export default function App() {
       if (index < 0)
         return [
           ...current,
-          { id: product.id, color: product.colors[0], size: product.sizes[0], qty: 1 },
+          { id: product.id, color: product.colors[0], size: product.sizes[0], qty: quantity },
         ]
       return current.map((item, itemIndex) =>
-        itemIndex === index ? { ...item, qty: Math.min(99, item.qty + 1) } : item,
+        itemIndex === index ? { ...item, qty: Math.min(99, item.qty + quantity) } : item,
       )
     })
     productDialog.current?.close()
@@ -265,7 +480,7 @@ export default function App() {
       <div className="announcement">MODA UNISSEX / ATENDIMENTO PERSONALIZADO</div>
       <header className={scrolled ? 'is-scrolled' : ''}>
         <a className="brand" href="#inicio">
-          <img className="logo" src="/assets/logo.png" alt="CUPER STORE" />
+          <img className="logo" src="./assets/logo.png" alt="CUPER STORE" />
         </a>
         <nav aria-label="Navegação principal">
           <a href="#inicio">Início</a>
@@ -306,7 +521,7 @@ export default function App() {
         <section className="hero campaign-hero" aria-label="Coleção CUPER STORE">
           <div className="campaign-main">
             <img
-              src="/assets/hero-editorial.jpg"
+              src="./assets/hero-editorial.jpg"
               alt="Modelo com camisa xadrez em ambiente externo"
               fetchPriority="high"
             />
@@ -314,7 +529,7 @@ export default function App() {
           </div>
           <div className="campaign-portrait">
             <img
-              src="/assets/hero-social.jpg"
+              src="./assets/hero-social.jpg"
               alt="Modelo com traje social preto"
               fetchPriority="high"
             />
@@ -397,7 +612,7 @@ export default function App() {
                       aria-label={`Ver ${product.name}`}
                       onClick={() => openProduct(product)}
                     >
-                      <img loading="lazy" src={`/assets/${product.image}.jpg`} alt={product.name} />
+                      <img loading="lazy" src={`./assets/${product.image}.jpg`} alt={product.name} />
                     </button>
                     {product.tag && <span className="product-tag">{product.tag}</span>}
                     <button
@@ -424,7 +639,7 @@ export default function App() {
                         {product.category} / {product.colors[0]}
                       </p>
                     </div>
-                    <span>Valor sob consulta</span>
+                    <span>{formatPrice(product.price)}</span>
                   </div>
                   <div className="swatches">
                     <i />
@@ -438,7 +653,8 @@ export default function App() {
             )}
           </div>
           <div className="demo-note">
-            CATÁLOGO DIGITAL · Nomes, opções e disponibilidade sujeitos à confirmação da loja.
+            DEMONSTRAÇÃO COMERCIAL · Valores ilustrativos; opções e disponibilidade sujeitos à
+            confirmação da loja.
           </div>
         </section>
         <section className="collection-story">
@@ -455,14 +671,14 @@ export default function App() {
             </a>
           </div>
           <img
-            src="/assets/p0.jpg"
+            src="./assets/p0.jpg"
             alt="Seleção de camisetas CUPER STORE em uma arara"
             loading="lazy"
           />
         </section>
         <section id="universo" className="universe">
           <div className="universe-photo">
-            <img src="/assets/p20.jpg" alt="Modelo usando óculos CUPER STORE" loading="lazy" />
+            <img src="./assets/p20.jpg" alt="Modelo usando óculos CUPER STORE" loading="lazy" />
           </div>
           <div className="universe-copy">
             <span className="eyebrow">O UNIVERSO CUPER STORE</span>
@@ -530,7 +746,7 @@ export default function App() {
                 aria-label="Abrir localização da CUPER STORE no Google Maps"
               >
                 <img
-                  src="/assets/mapa-localizacao.png"
+                  src="./assets/mapa-localizacao.png"
                   alt="Mapa da localização da CUPER STORE em Itumbiara"
                   width="633"
                   height="384"
@@ -565,7 +781,7 @@ export default function App() {
         </div>
         <div className="footer-bottom">
           <a className="brand" href="#inicio">
-            <img className="logo" src="/assets/logo.png" alt="CUPER STORE" />
+            <img className="logo" src="./assets/logo.png" alt="CUPER STORE" />
           </a>
           <p>Estilo que marca presença.</p>
           <div className="footer-nav">
@@ -581,6 +797,7 @@ export default function App() {
         </div>
       </footer>
       <ProductModal
+        key={selected?.id ?? 'empty-product'}
         product={selected}
         dialogRef={productDialog}
         onClose={() => setSelected(null)}

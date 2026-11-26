@@ -22,11 +22,12 @@ export interface Product {
   colors: string[]
   sizes: string[]
   tag: string
+  price: number
 }
 
 const defaults = { colors: ['A consultar'], sizes: ['A consultar'], tag: '' }
 
-export const products: Product[] = [
+const catalog: Omit<Product, 'price'>[] = [
   { id: 'p8', name: 'Camisa escura', category: 'Camisas', image: 'p8', ...defaults },
   { id: 'p9', name: 'Polo bege', category: 'Camisetas', image: 'p9', ...defaults },
   { id: 'p20', name: 'Camisa clara', category: 'Camisas', image: 'p20', ...defaults },
@@ -120,3 +121,23 @@ export const products: Product[] = [
     ...defaults,
   },
 ]
+
+const illustrativePrices = [
+  189.9, 149.9, 199.9, 239.9, 129.9, 179.9, 299.9, 269.9, 349.9, 219.9, 119.9, 119.9, 279.9, 289.9,
+  299.9, 259.9, 249.9, 199.9, 169.9, 139.9, 109.9, 159.9, 129.9, 149.9, 89.9, 99.9, 139.9, 399.9,
+  189.9, 179.9, 349.9, 169.9,
+]
+
+function sizesFor(category: Category) {
+  if (['Camisas', 'Camisetas', 'Roupas de inverno'].includes(category)) return ['P', 'M', 'G', 'GG']
+  if (category === 'Calças') return ['38', '40', '42', '44']
+  if (category === 'Bermudas / Shorts') return ['38', '40', '42', '44', '46']
+  if (category === 'Sapatos sociais' || category === 'Tênis') return ['39', '40', '41', '42', '43']
+  return ['Único']
+}
+
+export const products: Product[] = catalog.map((product, index) => ({
+  ...product,
+  sizes: sizesFor(product.category),
+  price: illustrativePrices[index],
+}))

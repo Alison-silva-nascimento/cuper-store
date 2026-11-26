@@ -22,7 +22,13 @@ test('catálogo, filtros, pesquisa, favoritos e sacola', async ({ page }) => {
   await page.getByRole('button', { name: /Adicionar à sacola/ }).click()
   await page.getByRole('button', { name: 'Abrir sacola' }).click()
   await expect(page.locator('.bag-row')).toHaveCount(1)
-  await expect(page.getByRole('button', { name: /Consultar pelo WhatsApp/ })).toBeEnabled()
+  await expect(page.getByText('Total ilustrativo')).toBeVisible()
+  await page.getByRole('button', { name: /Ir para checkout/ }).click()
+  await page.getByLabel('Nome completo').fill('Cliente Demonstração')
+  await page.getByLabel('WhatsApp').fill('(64) 99999-9999')
+  await expect(page.getByRole('button', { name: 'Finalizar pelo WhatsApp ↗' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ver opção Pix ilustrativa' }).click()
+  await expect(page.getByText('NÃO VÁLIDO PARA PAGAMENTO')).toBeVisible()
 })
 
 test('preserva responsividade e ativos visuais', async ({ page }, testInfo) => {
