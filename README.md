@@ -1,6 +1,6 @@
 # CUPER STORE
 
-Landing page responsiva da CUPER STORE, com catálogo digital, favoritos, sacola de interesse e integração com WhatsApp.
+Landing page responsiva da CUPER STORE para validação do cliente, com catálogo digital, favoritos, sacola de interesse e integração com WhatsApp.
 
 ## Visualização local
 
